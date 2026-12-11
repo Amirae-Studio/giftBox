@@ -1,0 +1,39 @@
+body.manage { display: block; overflow: auto; }
+.page { max-width: 1040px; margin: 0 auto; padding: 32px 28px 80px; }
+.top { display: grid; grid-template-columns: 1fr 340px; gap: 32px; align-items: end; margin-bottom: 20px; }
+.top h1 { font-size: 34px; margin: 6px 0 8px; }
+.top p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; max-width: 52ch; }
+.back { font-size: 13px; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--ink); }
+.empty { color: var(--muted); text-align: center; padding: 60px 0; border: 1.5px dashed var(--line); border-radius: var(--radius); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.card.busy { opacity: .55; pointer-events: none; }
+.card .thumb { aspect-ratio: 16 / 10; background: #efe8dc; display: block; width: 100%; object-fit: cover; }
+.card .body { padding: 14px 16px 16px; display: grid; gap: 12px; }
+.card .name { font: 600 16px "Fraunces", Georgia, serif; border: 1px solid transparent; background: transparent; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; width: calc(100% + 12px); color: var(--ink); }
+.card .name:hover { border-color: var(--line); }
+.card .name:focus { border-color: var(--ink); background: #fff; outline: none; }
+.card .meta { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.card .meta .sw { margin: 0; width: 13px; height: 13px; }
+.card .meta .gap { flex: 1; }
+
+.parts { display: grid; gap: 6px; }
+.part { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12.5px; padding: 7px 0; border-top: 1px dashed var(--line); }
+.part .who { display: grid; gap: 1px; min-width: 0; }
+.part b { font-weight: 600; font-size: 12.5px; }
+.part .file { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.part .file.missing { font-style: italic; }
+.part .acts { display: flex; gap: 4px; }
+.part .acts a, .part .acts button, .part .acts label { font-size: 12px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); text-decoration: none; cursor: pointer; position: relative; }
+.part .acts label input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.part .acts :is(a, button, label):hover { border-color: #cbbfae; }
+
+.card .foot { display: flex; gap: 8px; align-items: center; }
+.card .foot .open { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); border-radius: 8px; padding: 7px 12px; font-size: 13px; text-decoration: none; }
+.card .foot .gap { flex: 1; }
+.card .foot .danger { color: #b42318; border-color: #f0c9c4; background: transparent; }
+.card .foot .danger.sure { background: #b42318; border-color: #b42318; color: #fff; }
+
+@media (max-width: 760px) { .top { grid-template-columns: 1fr; } }

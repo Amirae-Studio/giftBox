@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage patterns · Gift Box Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/manage.css">
+</head>
+<body class="manage">
+  <div class="page">
+    <header class="top">
+      <div>
+        <a class="back" href="/">← Generator</a>
+        <h1>Your <em>patterns</em></h1>
+        <p>Every pattern you upload is kept here and shows up in the generator's design list. Rename it, swap a file, or delete it.</p>
+      </div>
+      <label id="drop" class="drop">
+        <strong>Upload a new pattern</strong>
+        <span>Body and lid SVGs drawn on the templates. Choose both at once, or drop them here.</span>
+        <input id="files" type="file" accept=".svg,image/svg+xml" multiple>
+      </label>
+    </header>
+    <p id="note" class="warn-text"></p>
+    <div id="list" class="cards"></div>
+    <p id="empty" class="empty" hidden>No patterns yet. Upload a body SVG and a lid SVG to add the first one.</p>
+  </div>
+  <script type="module" src="/js/manage.js"></script>
+</body>
+</html>

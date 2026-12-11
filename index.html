@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gift Box Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Cinzel+Decorative:wght@700&family=Creepster&family=Dancing+Script:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Fredoka:wght@500;700&family=Lobster&family=Mountains+of+Christmas:wght@700&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body class="loading">
+  <aside id="side">
+    <header>
+      <h1>Gift Box <em>Generator</em></h1>
+      <p>A fold-flat box that prints in up to four colours, one layer stacked on the next. Pick a design, add your words and download.</p>
+    </header>
+
+    <section>
+      <h2><b>1</b> Design</h2>
+      <div id="patterns" class="patterns"></div>
+      <div class="upload">
+        <div id="saved" class="saved"></div>
+        <label id="drop" class="drop">
+          <strong>Upload a new pattern</strong>
+          <span>SVGs drawn on the box-body / box-lid templates. Choose both files at once, or drop them here. They are saved automatically.</span>
+          <input id="svg-files" type="file" accept=".svg,image/svg+xml" multiple>
+        </label>
+        <p id="upload-note" class="warn-text"></p>
+        <div id="upload-list"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2><b>2</b> Colours</h2>
+      <div id="colours"></div>
+      <div class="row-btns">
+        <button id="add-colour" class="ghost">+ Add colour</button>
+        <button id="reset-colours" class="ghost">Reset</button>
+      </div>
+    </section>
+
+    <section>
+      <h2><b>3</b> Text</h2>
+      <div class="fields">
+        <label class="wide">Big text <input id="big" maxlength="24" placeholder="A name, or leave empty"></label>
+        <label class="wide">Small text <input id="small" maxlength="32" placeholder="Optional"></label>
+        <label class="wide">Big text font <select id="font"></select></label>
+      </div>
+    </section>
+
+    <section>
+      <h2><b>4</b> Layout</h2>
+      <div class="fields">
+        <label class="wide">Pattern size <input id="scale" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" data-on="lidTop"> Lid top</label>
+        <label><input type="checkbox" data-on="band"> Lid sides</label>
+        <label><input type="checkbox" data-on="walls"> Box sides</label>
+        <label><input type="checkbox" data-on="bottom"> Bottom</label>
+      </div>
+      <div class="row-btns">
+        <button id="shuffle" class="ghost">⟳ Shuffle</button>
+        <label class="ghost file-btn">Photo on lid…<input id="photo" type="file" accept="image/*"></label>
+        <button id="photo-clear" class="ghost" hidden>Remove photo</button>
+      </div>
+    </section>
+
+    <section>
+      <h2><b>5</b> Print</h2>
+      <div class="fields">
+        <label class="wide">Printer <select id="printer"></select></label>
+        <label>Layer height <select id="lh"></select></label>
+        <label>Each colour
+          <select id="band">
+            <option value="0.4">0.4 mm thick</option>
+            <option value="0.6">0.6 mm thick</option>
+            <option value="0.8">0.8 mm thick</option>
+            <option value="1">1.0 mm thick</option>
+          </select>
+        </label>
+        <label class="wide">Detail
+          <select id="res">
+            <option value="6">Draft</option>
+            <option value="10">Standard</option>
+            <option value="14">Fine</option>
+          </select>
+        </label>
+      </div>
+      <p id="printer-note" class="warn-text"></p>
+      <div id="guide" class="guide"></div>
+    </section>
+
+    <section class="export">
+      <h2><b>6</b> Download</h2>
+      <button id="dl-both-bambu" class="primary wide-btn">Bambu Studio · Box + Lid (.3mf)</button>
+      <div class="dl-pair">
+        <button id="dl-box-bambu">Box only</button>
+        <button id="dl-lid-bambu">Lid only</button>
+      </div>
+      <p class="hint">Opens ready to slice: two plates, your colours as AMS filaments, colour changes already set.</p>
+      <p id="export-note" class="hint export-note"></p>
+      <details class="other">
+        <summary>Other slicers</summary>
+        <div class="dl-grid">
+          <span>Box</span><button id="dl-box-stl">STL</button><button id="dl-box-3mf">PrusaSlicer 3MF</button>
+          <span>Lid</span><button id="dl-lid-stl">STL</button><button id="dl-lid-3mf">PrusaSlicer 3MF</button>
+        </div>
+        <p class="hint">With an STL, add a filament change at each layer in the table above.</p>
+      </details>
+      <div class="row-btns">
+        <button id="dl-guide" class="ghost">Print guide (.txt)</button>
+        <button id="dl-png" class="ghost">Preview image</button>
+      </div>
+    </section>
+  </aside>
+
+  <main>
+    <div id="viewer"></div>
+    <div class="toolbar">
+      <div class="seg" role="group">
+        <button data-view="assembled" class="on">Assembled</button>
+        <button data-view="layout">Print layout</button>
+      </div>
+      <div id="fold-wrap" class="sliders">
+        <label>Fold <input id="fold" type="range" min="0" max="1" step="0.005" value="1"></label>
+        <label>Lift lid <input id="lift" type="range" min="0" max="80" step="1" value="0"></label>
+        <button id="replay" class="ghost small">▶ Fold</button>
+      </div>
+    </div>
+    <div id="stats" class="stats">Loading models…</div>
+    <div class="busy-veil"><span id="busy-text">Working…</span></div>
+  </main>
+
+  <script type="module" src="js/main.js?v=2"></script>
+</body>
+</html>
