@@ -6,8 +6,9 @@
   <title>Gift Box Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Cinzel+Decorative:wght@700&family=Creepster&family=Dancing+Script:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Fredoka:wght@500;700&family=Lobster&family=Mountains+of+Christmas:wght@700&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Cinzel+Decorative:wght@700&family=Creepster&family=Dancing+Script:wght@700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Fredoka:wght@500;600;700&family=Lobster&family=Mountains+of+Christmas:wght@700&family=Pacifico&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="studio.css">
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body class="loading">
@@ -17,8 +18,17 @@
       <p>A fold-flat box that prints in up to four colours, one layer stacked on the next. Pick a design, add your words and download.</p>
     </header>
 
+    <nav class="steps" aria-label="Steps">
+      <a href="#step-1"><b class="gift">1</b><span>Design</span></a>
+      <a href="#step-2"><b class="gift">2</b><span>Colours</span></a>
+      <a href="#step-3"><b class="gift">3</b><span>Text</span></a>
+      <a href="#step-4"><b class="gift">4</b><span>Layout</span></a>
+      <a href="#step-5"><b class="gift">5</b><span>Print</span></a>
+      <a href="#step-6"><b class="gift">6</b><span>Download</span></a>
+    </nav>
+
     <section>
-      <h2><b>1</b> Design</h2>
+      <h2 id="step-1"><b class="gift">1</b> Design</h2>
       <div id="patterns" class="patterns"></div>
       <div class="upload">
         <div id="saved" class="saved"></div>
@@ -33,7 +43,7 @@
     </section>
 
     <section>
-      <h2><b>2</b> Colours</h2>
+      <h2 id="step-2"><b class="gift">2</b> Colours</h2>
       <div id="colours"></div>
       <div class="row-btns">
         <button id="add-colour" class="ghost">+ Add colour</button>
@@ -42,7 +52,7 @@
     </section>
 
     <section>
-      <h2><b>3</b> Text</h2>
+      <h2 id="step-3"><b class="gift">3</b> Text</h2>
       <div class="fields">
         <label class="wide">Big text <input id="big" maxlength="24" placeholder="A name, or leave empty"></label>
         <label class="wide">Small text <input id="small" maxlength="32" placeholder="Optional"></label>
@@ -51,7 +61,7 @@
     </section>
 
     <section>
-      <h2><b>4</b> Layout</h2>
+      <h2 id="step-4"><b class="gift">4</b> Layout</h2>
       <div class="fields">
         <label class="wide">Pattern size <input id="scale" type="range" min="0.6" max="1.6" step="0.05" value="1"></label>
       </div>
@@ -69,7 +79,7 @@
     </section>
 
     <section>
-      <h2><b>5</b> Print</h2>
+      <h2 id="step-5"><b class="gift">5</b> Print</h2>
       <div class="fields">
         <label class="wide">Printer <select id="printer"></select></label>
         <label>Layer height <select id="lh"></select></label>
@@ -94,7 +104,7 @@
     </section>
 
     <section class="export">
-      <h2><b>6</b> Download</h2>
+      <h2 id="step-6"><b class="gift">6</b> Download</h2>
       <button id="dl-both-bambu" class="primary wide-btn">Bambu Studio · Box + Lid (.3mf)</button>
       <div class="dl-pair">
         <button id="dl-box-bambu">Box only</button>
@@ -135,5 +145,6 @@
   </main>
 
   <script type="module" src="js/main.js?v=2"></script>
+  <script type="module" src="js/ui.js"></script>
 </body>
 </html>

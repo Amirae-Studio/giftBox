@@ -77,7 +77,7 @@ export class Viewer {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#ece6dc');
+    this.scene.background = new THREE.Color('#f8ecf1');
     this.camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -99,6 +99,14 @@ export class Viewer {
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.scene.add(ground);
+
+    // build plate under the box
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(440, 440), new THREE.MeshBasicMaterial({ color: '#43233a', toneMapped: false }));
+    plate.rotation.x = -Math.PI / 2;
+    plate.position.y = -1.2;
+    const grid = new THREE.GridHelper(400, 20, '#7a4a68', '#633653');
+    grid.position.y = -0.8;
+    this.scene.add(plate, grid);
 
     // Model space is Z-up mm; world is Y-up.
     this.world = new THREE.Group();

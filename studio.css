@@ -1,0 +1,47 @@
+body.studio { display: block; overflow: hidden; background: #f7e6ec; }
+.topbar { position: fixed; inset: 0 0 auto; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 18px; background: #fffafb; border-bottom: 1px solid var(--line); font: 600 21px "Fredoka", system-ui; z-index: 6; }
+.topbar i { flex: 1; }
+.studio main { position: fixed; inset: 64px 0 0 88px; }
+.studio .steps { position: fixed; inset: 64px auto 0 0; width: 88px; display: flex; flex-direction: column; gap: 8px; padding: 12px 8px; overflow-y: auto; background: #fffafb; border-right: 1px solid var(--line); border-bottom: 0; }
+.studio .steps a { flex: none; padding: 6px 0; }
+.studio .steps a.on { background: #fbdce7; color: var(--ink); font-weight: 700; }
+.studio #side { position: fixed; left: 100px; top: 76px; width: 390px; max-height: calc(100% - 88px); border: 1px solid var(--line); border-radius: 20px; background: #fffafb; padding-bottom: 14px; z-index: 5; box-shadow: 0 14px 40px rgba(90,18,51,.18); }
+.studio #side.closed, .studio #side header, .studio #side section:not(.shown) { display: none; }
+.studio #side section { margin: 0; border: 0; box-shadow: none; background: none; }
+.close { float: right; margin: 16px 14px 0 0; border: 0; background: none; font-size: 22px; line-height: 1; }
+.studio .toolbar { left: auto; justify-content: flex-end; max-width: calc(100% - 430px); }
+.studio .stats { left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap; background: #fffafb; border-radius: 99px; padding: 8px 16px; }
+.filaments { position: absolute; right: 16px; bottom: 16px; background: #fffafb; border-radius: 16px; padding: 12px 16px; font-size: 12.5px; color: var(--muted); }
+.filaments div { display: flex; gap: 14px; margin-top: 8px; }
+.filaments span { display: grid; justify-items: center; gap: 4px; }
+.filaments i { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle, #fff 22%, var(--c) 25%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+
+.pill-row { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; margin: 4px 0; }
+.pill { position: relative; flex: 1; display: grid; grid-template-columns: 44px 1fr 62px; align-items: center; height: 48px; border-radius: 14px; overflow: hidden; background: #f8e8ee; color: var(--muted); font-size: 14px; }
+.pill::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(56px + (100% - 130px) * var(--p)); background: #efd2de; }
+.pill span { position: relative; padding-left: 14px; }
+.pill input[type=range], .sliders .pill input[type=range] { -webkit-appearance: none; appearance: none; position: relative; width: auto; min-width: 0; height: 48px; margin: 0 12px; cursor: ew-resize; background: repeating-linear-gradient(90deg, #c99aae 0 1px, transparent 1px 12.5%) center / 100% 10px no-repeat; }
+.pill input::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 30px; border-radius: 2px; background: var(--ink); }
+.pill input::-moz-range-thumb { width: 4px; height: 30px; border: 0; border-radius: 2px; background: var(--ink); }
+.pill output { position: relative; text-align: right; padding-right: 12px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pill output small { font-weight: 400; color: var(--muted); margin-left: 2px; }
+.pill-row .reset { border: 0; background: none; padding: 4px; font-size: 18px; color: var(--muted); }
+.studio .sliders { background: #fffafb; border-radius: 18px; padding: 4px 8px; flex-wrap: wrap; }
+.sliders .pill-row { width: 250px; }
+.sliders .pill { height: 40px; }
+.sliders .pill input[type=range] { height: 40px; }
+
+@media (max-width: 860px) {
+  .topbar strong, .topbar { font-size: 17px; }
+  .studio main { inset: 64px 0 76px 0; }
+  .studio .steps { inset: auto 0 0 0; width: auto; height: 76px; flex-direction: row; justify-content: space-around; padding: 4px; gap: 2px; z-index: 6; }
+  .studio .steps a { flex: 1; }
+  .studio #side { left: 8px; right: 8px; width: auto; top: auto; bottom: 84px; max-height: 45vh; overflow-y: auto; }
+  .studio .toolbar { left: 8px; right: 8px; max-width: none; justify-content: flex-start; }
+  .sliders .pill-row { width: 100%; }
+  .filaments { display: none; }
+}
+@media (min-width: 861px) {
+  body.studio:has(#side:not(.closed)) #viewer { left: 402px; }
+  body.studio:has(#side:not(.closed)) .stats { left: calc(50% + 201px); bottom: 100px; }
+}
