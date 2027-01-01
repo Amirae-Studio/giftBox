@@ -78,7 +78,7 @@ function readItem(v: unknown): Item | null {
 /** Turns anything read from a file or the browser into a valid design, or throws. */
 export function readDoc(v: unknown): Doc {
   const o = obj(v), d = defaultDoc();
-  if (!Array.isArray(o.colors) || !Array.isArray(o.items)) throw new Error("This file isn't a Giftbox Lab project.");
+  if (!Array.isArray(o.colors) || !Array.isArray(o.items)) throw new Error("This file isn't a Giftbox Studio project.");
   const colors = o.colors.filter((c): c is string => typeof c === "string" && HEX.test(c)).slice(0, MAX_COLOURS);
   const dims = obj(o.dims), on = obj(o.on), p = obj(o.pattern);
   const base = readPart(p.base), lid = readPart(p.lid);

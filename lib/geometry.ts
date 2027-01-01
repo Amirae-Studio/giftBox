@@ -122,7 +122,7 @@ export function writeSTL(meshes: Solid[], name = 'giftbox') {
   for (const m of meshes) n += 'tris' in m ? m.tris.length / 9 : m.idx.length / 3;
   const buf = new ArrayBuffer(84 + n * 50);
   const dv = new DataView(buf);
-  const header = `Giftbox Lab - ${name}`.slice(0, 79);
+  const header = `Giftbox Studio - ${name}`.slice(0, 79);
   for (let i = 0; i < header.length; i++) dv.setUint8(i, header.charCodeAt(i));
   dv.setUint32(80, n, true);
   let o = 84;
@@ -167,7 +167,7 @@ const enc = new TextEncoder();
 export async function write3MF(meshes: Mesh[], swaps: Swap[], title: string) {
   const parts: string[] = [];
   parts.push('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n');
-  parts.push(`<metadata name="Title">${escapeXml(title)}</metadata>\n<metadata name="Application">Giftbox Lab</metadata>\n<resources>\n<object id="1" type="model" name="${escapeXml(title)}"><mesh><vertices>\n`);
+  parts.push(`<metadata name="Title">${escapeXml(title)}</metadata>\n<metadata name="Application">Giftbox Studio</metadata>\n<resources>\n<object id="1" type="model" name="${escapeXml(title)}"><mesh><vertices>\n`);
   let base = 0;
   const offsets: number[] = [];
   for (const m of meshes) {

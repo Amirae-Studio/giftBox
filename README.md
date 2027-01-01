@@ -1,4 +1,4 @@
-# Giftbox Lab
+# Giftbox Studio
 
 Design a printable, foldable gift box in the browser and export it for a multi-colour 3D printer.
 Next.js + React version of the plain-JS `giftBox` project.

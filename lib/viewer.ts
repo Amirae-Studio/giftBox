@@ -7,7 +7,7 @@ import type { Model } from "./build";
 import type { Face, Item, Net, NetId, Panel, Part, Relief, Vec2 } from "./types";
 
 export type ViewMode = "box" | "flat";
-export type Side = "front" | "right" | "back" | "left" | "top" | "home";
+export type Side = "front" | "right" | "back" | "left" | "top" | "bottom" | "home";
 /** A point on a face, in face mm from its top-left corner. */
 export interface FacePoint { face: Face; x: number; y: number }
 
@@ -66,6 +66,12 @@ function dispose(o: THREE.Object3D) {
   o.traverse((c) => { if (c instanceof THREE.Mesh || c instanceof THREE.Line) c.geometry.dispose(); });
 }
 
+export type PlateColour = "black" | "blue";
+const PLATES: Record<PlateColour, { rim: string; sheet: string; grid: string; edge: string }> = {
+  black: { rim: "#4a4a4e", sheet: "#262629", grid: "#3f3f44", edge: "#a3a5ae" },
+  blue: { rim: "#3c6fc0", sheet: "#1d4384", grid: "#3560a8", edge: "#c3d8fb" },
+};
+
 export class Viewer {
   private renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   private scene = new THREE.Scene();
@@ -80,9 +86,14 @@ export class Viewer {
   private reliefMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, flatShading: true });
   private colors: THREE.Color[] = [new THREE.Color("#fff")];
   private plate = new THREE.Group();
+  private plateMats: THREE.MeshStandardMaterial[] = [];
+  private plateUnder = false;
   private overlay = new THREE.Group();
-  private outline = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: "#ff4f8b", toneMapped: false, depthTest: false }));
-  private guides = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: "#12b5a6", toneMapped: false, depthTest: false }));
+  private outline = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: "#a10f38", toneMapped: false, depthTest: false }));
+  private guides = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: "#a10f38", toneMapped: false, depthTest: false }));
+  private ringMat = new THREE.MeshBasicMaterial({ color: "#a10f38", toneMapped: false, depthTest: false, transparent: true });
+  private dark = false;
+  private plateColour: PlateColour = "black";
   private knobs: THREE.Mesh[] = [];
   private selected: { item: Item; guide: { x: boolean; y: boolean } } | null = null;
   private fold = 0;
@@ -90,6 +101,7 @@ export class Viewer {
   private mode: ViewMode = "box";
   private inset = 0; // covered by the panel: from the left on wide screens,
   private insetBottom = 0; // from the bottom on phones
+  private insetRight = 0; // and from the right
   private anims = new Map<string, (now: number) => boolean>();
   private dirty = true;
   private raf = 0;
@@ -109,13 +121,14 @@ export class Viewer {
 
     this.controls = new OrbitControls(this.camera, el);
     this.controls.enableDamping = true;
-    this.controls.maxPolarAngle = Math.PI * 0.49;
+    this.controls.minPolarAngle = 0;
+    this.controls.maxPolarAngle = Math.PI;
     this.controls.minDistance = 60;
     this.controls.maxDistance = 2500;
     this.controls.addEventListener("change", () => { this.dirty = true; });
     this.controls.addEventListener("start", () => this.anims.delete("camera"));
 
-    this.scene.add(new THREE.HemisphereLight("#ffffff", "#9fb0b4", 1.7));
+    this.scene.add(new THREE.HemisphereLight("#ffffff", "#e5e5e5", 1.85));
     const key = new THREE.DirectionalLight("#ffffff", 2.1);
     key.position.set(-160, 320, 240);
     key.castShadow = true;
@@ -123,17 +136,18 @@ export class Viewer {
     Object.assign(key.shadow.camera, { left: -420, right: 420, top: 420, bottom: -420, near: 10, far: 1200 });
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.4;
-    const rim = new THREE.DirectionalLight("#e6f0ff", 0.8);
+    const rim = new THREE.DirectionalLight("#f5f5f5", 0.8);
     rim.position.set(240, 140, -220);
-    this.scene.add(key, rim, this.plate, this.world, this.overlay);
+    const bottomFill = new THREE.DirectionalLight("#f2f2f2", 0.75);
+    bottomFill.position.set(80, -260, 140);
+    this.scene.add(key, rim, bottomFill, this.plate, this.world, this.overlay);
     this.world.rotation.x = -Math.PI / 2;
     this.world.add(this.holders.base, this.holders.lid);
 
-    const knobMat = new THREE.MeshBasicMaterial({ color: "#ffffff", toneMapped: false, depthTest: false, transparent: true });
-    const ringMat = new THREE.MeshBasicMaterial({ color: "#ff4f8b", toneMapped: false, depthTest: false, transparent: true });
+    const knobMat = new THREE.MeshBasicMaterial({ color: "#fffaf5", toneMapped: false, depthTest: false, transparent: true });
     for (let i = 0; i < 5; i++) { // four corners and the rotate knob
       const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), knobMat);
-      const ring = new THREE.Mesh(new THREE.SphereGeometry(1.35, 16, 12), ringMat);
+      const ring = new THREE.Mesh(new THREE.SphereGeometry(1.38, 16, 12), this.ringMat);
       ring.renderOrder = 11;
       m.renderOrder = 12;
       m.add(ring);
@@ -153,6 +167,16 @@ export class Viewer {
       this.controls.update();
       if (!this.dirty) return;
       this.dirty = false;
+      const under = this.camera.position.y < 0;
+      if (under !== this.plateUnder && this.plateMats.length === 2) {
+        this.plateUnder = under;
+        const [slabMat, sheetMat] = this.plateMats;
+        slabMat.transparent = sheetMat.transparent = under;
+        slabMat.depthWrite = sheetMat.depthWrite = !under;
+        slabMat.opacity = under ? 0.1 : 1;
+        sheetMat.opacity = under ? 0.16 : 1;
+        slabMat.needsUpdate = sheetMat.needsUpdate = true;
+      }
       this.drawOverlay();
       this.renderer.render(this.scene, this.camera);
     };
@@ -176,13 +200,13 @@ export class Viewer {
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     // shift the picture into the part of the stage the side panel doesn't cover
-    this.camera.setViewOffset(w, h, -this.inset / 2, this.insetBottom / 2, w, h);
+    this.camera.setViewOffset(w, h, (this.insetRight - this.inset) / 2, this.insetBottom / 2, w, h);
     this.dirty = true;
   }
-  setInset(left: number, bottom = 0) {
-    if (left === this.inset && bottom === this.insetBottom) return;
-    const l0 = this.inset, b0 = this.insetBottom;
-    this.tween("inset", 260, (k) => { this.inset = l0 + (left - l0) * k; this.insetBottom = b0 + (bottom - b0) * k; this.resize(); },
+  setInset(left: number, bottom = 0, right = 0) {
+    if (left === this.inset && bottom === this.insetBottom && right === this.insetRight) return;
+    const l0 = this.inset, b0 = this.insetBottom, r0 = this.insetRight;
+    this.tween("inset", 260, (k) => { this.inset = l0 + (left - l0) * k; this.insetBottom = b0 + (bottom - b0) * k; this.insetRight = r0 + (right - r0) * k; this.resize(); },
       bottom !== b0 ? () => this.look(null) : undefined); // the free height changed, so fit the box to it again
   }
 
@@ -214,6 +238,24 @@ export class Viewer {
     }
     this.pose();
     if (first || resized) { this.buildPlate(); this.look("home", !first); }
+  }
+
+  setTheme(dark: boolean) {
+    if (this.dark === dark) return;
+    this.dark = dark;
+    const accent = dark ? "#ff6385" : "#a10f38";
+    const guide = dark ? "#f0c078" : "#a10f38";
+    (this.outline.material as THREE.LineBasicMaterial).color.set(accent);
+    (this.guides.material as THREE.LineBasicMaterial).color.set(guide);
+    this.ringMat.color.set(accent);
+    this.dirty = true;
+  }
+
+  setPlate(colour: PlateColour) {
+    if (this.plateColour === colour) return;
+    this.plateColour = colour;
+    if (this.model) this.buildPlate();
+    this.dirty = true;
   }
 
   setColors(hex: string[]) {
@@ -257,18 +299,44 @@ export class Viewer {
     shape.lineTo(W / 2, D / 2 - r); shape.quadraticCurveTo(W / 2, D / 2, W / 2 - r, D / 2);
     shape.lineTo(-W / 2 + r, D / 2); shape.quadraticCurveTo(-W / 2, D / 2, -W / 2, D / 2 - r);
     shape.lineTo(-W / 2, -D / 2 + r); shape.quadraticCurveTo(-W / 2, -D / 2, -W / 2 + r, -D / 2);
-    const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 5, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: "#504d53", roughness: 0.8 }));
+    // Solid dark-slate Bambu-style plate from above; turns transparent when orbiting underneath
+    const tone = PLATES[this.plateColour];
+    const under = this.camera.position.y < 0;
+    this.plateUnder = under;
+    const slabMat = new THREE.MeshStandardMaterial({
+      color: tone.rim,
+      roughness: 0.8,
+      transparent: under,
+      opacity: under ? 0.1 : 1,
+      depthWrite: !under,
+      side: THREE.DoubleSide,
+    });
+    const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 5, bevelEnabled: false }), slabMat);
     slab.rotation.x = -Math.PI / 2;
     slab.position.y = -5.8;
-    const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: "#312f33", roughness: 0.95 }));
+
+    const sheetMat = new THREE.MeshStandardMaterial({
+      color: tone.sheet,
+      roughness: 0.95,
+      transparent: under,
+      opacity: under ? 0.16 : 1,
+      depthWrite: !under,
+      side: THREE.DoubleSide,
+    });
+    const sheet = new THREE.Mesh(new THREE.ShapeGeometry(shape), sheetMat);
     sheet.rotation.x = -Math.PI / 2;
     sheet.scale.set((W - 9) / W, (D - 9) / D, 1);
     sheet.position.y = -0.5;
     slab.receiveShadow = sheet.receiveShadow = true;
+    this.plateMats = [slabMat, sheetMat];
+
     const lineSet = (points: number[], color: string, dashed = false) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-      const l = new THREE.LineSegments(g, dashed ? new THREE.LineDashedMaterial({ color, dashSize: 5, gapSize: 3 }) : new THREE.LineBasicMaterial({ color }));
+      const l = new THREE.LineSegments(
+        g,
+        dashed ? new THREE.LineDashedMaterial({ color, dashSize: 5, gapSize: 3 }) : new THREE.LineBasicMaterial({ color }),
+      );
       if (dashed) l.computeLineDistances();
       l.position.y = -0.3;
       return l;
@@ -282,7 +350,13 @@ export class Viewer {
       const x = sx * (ex - 4), z = sz * (ez - 4);
       corners.push(x, 0, z, x - sx * 14, 0, z, x, 0, z, x, 0, z - sz * 14);
     }
-    this.plate.add(slab, sheet, lineSet(grid, "#454348"), lineSet(edge, "#777a85", true), lineSet(corners, "#d7d8de"));
+    this.plate.add(
+      slab,
+      sheet,
+      lineSet(grid, tone.grid),
+      lineSet(edge, tone.edge, true),
+      lineSet(corners, "#d7d8de"),
+    );
   }
 
   // ---- pose ---------------------------------------------------------------------------
@@ -335,11 +409,11 @@ export class Viewer {
     const H = base.height, W = flat ? base.size[0] + lid.size[0] : Math.max(60, base.size[0] - 2 * base.height);
     const target = new THREE.Vector3(0, flat ? 0 : (H + lift) / 2, 0);
     const dirs: Record<Side, [number, number, number]> = {
-      home: flat ? [0, 1, 0.32] : [0.52, 0.55, 0.8], front: [0.1, 0.22, 1], right: [1, 0.22, 0.1], back: [-0.1, 0.22, -1], left: [-1, 0.22, -0.1], top: [0, 1, 0.22],
+      home: flat ? [0, 1, 0.32] : [0.52, 0.55, 0.8], front: [0.1, 0.22, 1], right: [1, 0.22, 0.1], back: [-0.1, 0.22, -1], left: [-1, 0.22, -0.1], top: [0, 1, 0.22], bottom: [0, -1, 0.22],
     };
     const full = Math.max(1, this.container.clientHeight), free = Math.max(1, full - this.insetBottom);
-    const usable = Math.max(0.35, (this.container.clientWidth - this.inset) / free);
-    const reach = flat ? Math.max(W * 0.62 / usable, base.size[1] * 0.62) : Math.hypot(W, W, H + lift) * 0.74 * Math.max(1, 1 / usable);
+    const usable = Math.max(0.35, (this.container.clientWidth - this.inset - this.insetRight) / free);
+    const reach = flat ? Math.max(W * 0.62 / usable, base.size[1] * 0.62) : Math.hypot(W, W, H + lift) * 0.96 * Math.max(1, 1 / usable);
     const dist = (reach * full) / free / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const now = this.camera.position.clone().sub(this.controls.target);
     const from = new THREE.Spherical().setFromVector3(now);
@@ -356,6 +430,15 @@ export class Viewer {
     };
     if (animate) this.tween("camera", 520, step);
     else { step(1); this.dirty = true; }
+  }
+
+  /** Moves the camera nearer (below 1) or further away (above 1). */
+  zoomBy(factor: number) {
+    const from = this.camera.position.clone().sub(this.controls.target);
+    const d0 = from.length(), d1 = THREE.MathUtils.clamp(d0 * factor, this.controls.minDistance, this.controls.maxDistance);
+    this.tween("camera", 200, (k) => {
+      this.camera.position.copy(from).setLength(d0 + (d1 - d0) * ease(k)).add(this.controls.target);
+    });
   }
 
   // ---- picking ---------------------------------------------------------------------------
