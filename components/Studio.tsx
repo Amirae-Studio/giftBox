@@ -18,6 +18,7 @@ import {
   Package,
   Paintbrush,
   PanelLeftClose,
+  PanelLeftOpen,
   Palette,
   Play,
   Plus,
@@ -33,7 +34,6 @@ import {
   Trash2,
   Undo2,
   Upload,
-  UserRound,
   X,
   ZoomIn,
 } from "lucide-react";
@@ -60,7 +60,7 @@ import {
   type ExportKind,
   type SavedSvg,
 } from "./panels";
-import { Bow, Logo } from "./Logo";
+import { Logo } from "./Logo";
 import { Button, ColourDots, cx, Group, IconButton } from "./ui";
 import { useDrag } from "./useDrag";
 import { useHistory } from "./useHistory";
@@ -72,7 +72,7 @@ const TABS: { id: Tab; label: string; title: string; icon: Icon; head?: Icon }[]
   { id: "design", label: "Wrap", title: "Wrapping", icon: Paintbrush, head: Palette },
   { id: "text", label: "Note", title: "Text", icon: FileText },
   { id: "stickers", label: "Tags", title: "Stickers", icon: Tag },
-  { id: "colours", label: "Ribbon", title: "Filaments", icon: Bow },
+  { id: "colours", label: "Colours", title: "Colours", icon: Palette },
   { id: "layout", label: "Faces", title: "Pattern layout", icon: Smile },
   { id: "print", label: "Print", title: "Print and save", icon: Printer },
 ];
@@ -160,6 +160,7 @@ export default function Studio() {
 
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const lastTab = useRef<Tab>("design");
   const viewer = useRef<Viewer | null>(null);
   const builder = useRef<Builder | null>(null);
   const run = useRef(0);
@@ -694,6 +695,9 @@ export default function Studio() {
   };
 
   const itemProps = { doc, edit, faces, face: target, setFace, selected, select, patch, remove };
+  useEffect(() => {
+    if (tab) lastTab.current = tab;
+  }, [tab]);
   const active = TABS.find((t) => t.id === tab);
   const HeadIcon = active?.head ?? active?.icon ?? Package;
   const railShown = railOpen || !!tab; // an open panel always brings its tabs back
@@ -778,6 +782,34 @@ export default function Studio() {
               </button>
             ))}
           </div>
+          <div className="flex items-center gap-1 max-sm:hidden">
+            <label
+              title="Open saved project"
+              className="grid size-9 cursor-pointer place-items-center rounded-full border border-line text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-within:outline-2 focus-within:outline-accent"
+            >
+              <FolderOpen size={16} />
+              <input
+                type="file"
+                accept=".json,application/json"
+                aria-label="Open saved project"
+                className="sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void openProject(f);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              aria-label="Save project file"
+              title="Save project file"
+              onClick={saveProject}
+              className="grid size-9 place-items-center rounded-full border border-line text-ink-2 transition-colors hover:bg-sunk hover:text-ink"
+            >
+              <Save size={16} />
+            </button>
+          </div>
           <button
             type="button"
             className="btn tab-on min-h-10! px-4! text-[14px]! max-sm:ml-auto md:min-h-12! md:px-6! md:text-[16px]!"
@@ -787,15 +819,6 @@ export default function Studio() {
             <Download size={19} />
             <span className="max-sm:hidden">Export 3MF</span>
             <span className="sm:hidden">Export</span>
-          </button>
-          <button
-            type="button"
-            aria-label="Your project: name, printer, open and save"
-            title="Your project: name, printer, open and save"
-            onClick={() => setTab("print")}
-            className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-(--ring) text-ink transition-colors hover:bg-sunk max-sm:hidden"
-          >
-            <UserRound size={21} />
           </button>
         </header>
 
@@ -909,7 +932,7 @@ export default function Studio() {
             </>
           )}
 
-          {controlsOpen && (
+          {/* {controlsOpen && (
             <div role="group" aria-label="Plate colour" className="mt-4 flex items-center gap-2.5 border-t border-line px-1 pt-3.5 text-[14px] font-semibold text-ink">
               <span className="mr-auto">Plate</span>
               {(
@@ -937,7 +960,7 @@ export default function Studio() {
                 />
               ))}
             </div>
-          )}
+          )} */}
         </aside>
 
         {/* COMPACT MOBILE / TABLET VIEW CONTROLS (< lg) */}
@@ -1177,12 +1200,12 @@ export default function Studio() {
           })}
           <button
             type="button"
-            aria-label="Close tools"
-            title="Close tools"
-            onClick={() => setTab(null)}
+            aria-label={tab ? "Close panel" : "Open panel"}
+            title={tab ? "Close panel" : "Open panel"}
+            onClick={() => setTab(tab ? null : lastTab.current)}
             className="grid h-9 shrink-0 place-items-center rounded-2xl text-ink-2 transition-colors hover:bg-sunk hover:text-ink max-md:hidden"
           >
-            <PanelLeftClose size={17} />
+            {tab ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />}
           </button>
         </nav>
 
